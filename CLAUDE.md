@@ -146,3 +146,13 @@ not in git.
 ```
 
 The version lives only in `src/langwich/__init__.py` (`__version__`).
+
+## Releases
+
+Users install langwich from PyPI (`pipx install langwich`). A release is a tag: set
+`__version__`, add `## <version>` to `CHANGELOG.md`, merge, then the maintainer pushes
+`v<version>`. `.github/workflows/release.yml` checks the tag (`scripts/release_check.py`), runs
+CI, builds, tries the wheel on Linux and macOS, publishes to PyPI and creates the GitHub release.
+PyPI trusts the workflow by its file name and expects no environment: do not rename the file or
+add `environment:` to the publish job. A published version cannot be replaced, so never push a
+release tag unless the maintainer asked for exactly that tag.

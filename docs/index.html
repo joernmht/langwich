@@ -1374,34 +1374,32 @@ langwich render "data/$day.json"</pre>
       <div>
         <p class="phase"><span class="n">6</span>Get started</p>
         <h2>A few commands to your first worksheet</h2>
-        <p class="start-note">You need Python 3.11 or newer; langwich goes into a virtual
-        environment, <code class="mono">.venv</code> (in a new terminal, activate it again, or
-        call <code class="mono">.venv/bin/langwich</code>). PDFs are made with WeasyPrint,
-        which needs the Pango library from your system (<code class="mono">brew install
-        pango</code> on a Mac; the README has the steps for Linux and Windows).
-        The repository includes <span data-count="examples">10</span> complete worksheets, so you
-        can print one before involving any AI at all — black-and-white duplex is fine.</p>
+        <p class="start-note">You need Python 3.11 or newer and <code class="mono">pipx</code> or
+        <code class="mono">uv</code>; langwich is on PyPI and installs with one command. PDFs are
+        made with WeasyPrint, which needs the Pango library from your system
+        (<code class="mono">brew install pango</code> on a Mac; the README has the steps for Linux
+        and Windows). The repository holds <span data-count="examples">10</span> complete
+        worksheets, so you can print one before involving any AI at all — black-and-white duplex
+        is fine.</p>
         <p class="start-note">Instructions are written in your language by the AI; langwich’s own
         page labels are built in for <span data-count="ui-languages">6</span> languages (English,
         German, French, Spanish, Italian, Portuguese), and for any other the AI writes those
         too. Then put your phone in another room.</p>
         <div class="cta-row">
-          <a class="btn primary" href="https://github.com/joernmht/langwich">Clone on GitHub</a>
+          <a class="btn primary" href="https://github.com/joernmht/langwich">Source on GitHub</a>
           <a class="btn ghost" href="https://github.com/joernmht/langwich#make-your-own-worksheet">Read the guide</a>
         </div>
       </div>
       <div class="codebox">
         <button class="copy" type="button">Copy</button>
-        <pre>git clone https://github.com/joernmht/langwich
-cd langwich
-python3 -m venv .venv &amp;&amp; . .venv/bin/activate
-pip install -e .
+        <pre>pipx install langwich   <span class="c"># or: uv tool install langwich</span>
 
-<span class="c"># render a bundled example → data/lena_01_en_de.pdf</span>
-langwich render examples/lena_01_en_de.json
+<span class="c"># fetch an example and render it → data/lena_01_en_de.pdf</span>
+curl -LO https://raw.githubusercontent.com/joernmht/langwich/main/examples/lena_01_en_de.json
+langwich render lena_01_en_de.json
 
 <span class="c"># the same for an e-reader, answers in a second file</span>
-langwich render examples/lena_01_en_de.json \
+langwich render lena_01_en_de.json \
   --page epaper --solutions separate -o data/lena_epaper.pdf
 
 <span class="c"># your own story: a brief for any AI …</span>
