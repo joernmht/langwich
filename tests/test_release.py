@@ -113,6 +113,18 @@ def test_links_into_the_repository_become_full_urls():
     assert f'href="{blob}LICENSE"' in result
 
 
+def test_markdown_images_point_to_the_file_itself():
+    # GitHub's /blob/ page is HTML: an image there shows as broken on PyPI
+    text = "![page](docs/assets/p.png) [![badge](./docs/b.svg)](docs/quality.md) [a](b.md)"
+    result = pypi_readme.absolute_links(text, "v9.9.9")
+    raw = "https://raw.githubusercontent.com/joernmht/langwich/v9.9.9/"
+    blob = "https://github.com/joernmht/langwich/blob/v9.9.9/"
+    assert result == (f"![page]({raw}docs/assets/p.png) "
+                      f"[![badge]({raw}docs/b.svg)]({blob}docs/quality.md) [a]({blob}b.md)")
+    assert pypi_readme.absolute_links("![x](https://example.org/x.png)", "v1") \
+        == "![x](https://example.org/x.png)"
+
+
 def test_other_links_stay_as_they_are():
     text = ('[site](https://joernmht.github.io/langwich/) [top](#quick-start) '
             '[mail](mailto:a@example.org) <img src="https://example.org/a.png">')
@@ -146,7 +158,9 @@ def test_the_workflow_file_is_the_one_pypi_trusts():
     assert "environment" not in publish, "PyPI's trusted publisher names no environment"
     assert publish["permissions"] == {"id-token": "write"}
     uploads = [step["uses"] for step in publish["steps"] if "uses" in step]
-    assert any(u.startswith("pypa/gh-action-pypi-publish@") for u in uploads)
+    # by commit, not by a branch or tag that can move: this step holds the right to publish
+    assert any(re.fullmatch(r"pypa/gh-action-pypi-publish@[0-9a-f]{40}", u) for u in uploads), \
+        uploads
     text = RELEASE.read_text(encoding="utf-8")
     assert "PYPI_TOKEN" not in text and "password:" not in text, "no stored token"
 
@@ -170,6 +184,13 @@ def test_nothing_is_published_before_the_checks_passed():
     check = "\n".join(step.get("run", "") for step in jobs["check"]["steps"])
     assert 'scripts/release_check.py "$GITHUB_REF_NAME"' in check
     assert "merge-base --is-ancestor" in check, "the tag must be on main"
+
+
+def test_a_release_tag_runs_ci_once():
+    # release.yml calls ci.yml for the tag; ci.yml's own push trigger must not run it again,
+    # and must still run for every branch (a tags filter alone would switch branches off)
+    push = _workflow(WORKFLOWS / "ci.yml")["on"]["push"]
+    assert push == {"branches": ["**"], "tags-ignore": ["v*"]}
 
 
 def test_the_wheel_is_tried_alone_on_linux_and_macos():

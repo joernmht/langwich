@@ -1112,3 +1112,18 @@ def test_prompt_suggests_documented_file_names(
     (workdir / "data" / "sourdough_bread_en_de.json").write_text("{}", encoding="utf-8")
     assert main(["prompt", "--topic", "Sourdough bread"]) == 0
     assert "e.g. as data/sourdough_bread-2_en_de.json" in capsys.readouterr().err
+
+
+def test_install_advice_does_not_assume_a_clone_or_a_bare_pip():
+    # pipx and uv keep langwich in its own environment: 'pip install pillow-heif' misses it
+    # (or is refused, PEP 668), and 'pip install -e .' needs a checkout the user does not have
+    import langwich.images
+    from langwich.images import HEIF_INSTALL_HINT
+
+    assert "pipx inject langwich pillow-heif" in HEIF_INSTALL_HINT
+    assert 'uv tool install "langwich[heic]"' in HEIF_INSTALL_HINT
+    assert "virtual environment" in HEIF_INSTALL_HINT
+    sources = "".join(path.read_text(encoding="utf-8")
+                      for path in Path(langwich.images.__file__).parent.rglob("*.py"))
+    assert "pip install -e" not in sources
+    assert sources.count("pip install pillow-heif") == 1, "only inside HEIF_INSTALL_HINT"

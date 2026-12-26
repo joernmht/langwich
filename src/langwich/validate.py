@@ -64,6 +64,7 @@ from langwich.model import (
 )
 from langwich.images import ImageSource, resolve_image  # noqa: F401 (re-exported)
 from langwich.images import (
+    HEIF_INSTALL_HINT,
     MAX_PIXELS,
     MAX_RASTER_EDGE,
     data_uri_bytes,
@@ -457,7 +458,7 @@ def _raster_problem(raw: bytes) -> str | None:
     except UnidentifiedImageError:
         if heif:
             return ("it is a HEIC/HEIF photo, which Pillow cannot read without the pillow-heif "
-                    "plugin: export it as JPEG or PNG, or run 'pip install pillow-heif'")
+                    f"plugin: export it as JPEG or PNG, or {HEIF_INSTALL_HINT}")
         return "it is not an image format langwich can read: use JPEG, PNG, WebP or GIF"
     except Exception as exc:  # noqa: BLE001 - Pillow raises many types for bad data
         detail = re.sub(r"\s*<[^>]*BytesIO[^>]*>", "", str(exc)).strip() or type(exc).__name__

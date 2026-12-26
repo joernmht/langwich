@@ -294,8 +294,10 @@ langwich prompt --image photos/market.jpg --topic "a market in Valencia" -o prom
   `--data-dir DIR` copies to `DIR/pictures/` instead, for JSON you keep in `DIR`.
 - **Formats:** JPEG, PNG, WebP and GIF are copied as they are; TIFF, BMP, HEIC and AVIF are
   converted to JPEG. Other formats are refused (Pillow's EPS reader, for one, runs Ghostscript).
-  iPhone HEIC photos need `pip install pillow-heif` (or `pip install -e ".[heic]"`) — or export
-  the photo as JPEG first. langwich says so when it cannot read a file.
+  iPhone HEIC photos need the `pillow-heif` package in langwich's own environment —
+  `pipx inject langwich pillow-heif`, `uv tool install "langwich[heic]"`, or
+  `pip install pillow-heif` inside the virtual environment langwich runs in — or export the
+  photo as JPEG first. langwich says so, with these commands, when it cannot read a file.
 - **A URL** is kept as it is: the brief names it, and langwich downloads it when you render.
 - **Missing pictures** are reported by `langwich validate` (`image-not-found`,
   `image-unreadable`): as errors when the picture carries numbered labels or a label or picture

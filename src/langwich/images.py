@@ -75,6 +75,14 @@ def _register_heif() -> bool:
 
 HEIF_SUPPORT = _register_heif()
 
+#: How to add pillow-heif, whichever way langwich was installed. pipx and uv keep langwich in
+#: an environment of its own, where a plain ``pip install`` does not reach.
+HEIF_INSTALL_HINT = (
+    "add the pillow-heif package to langwich's environment: 'pipx inject langwich pillow-heif' "
+    "with pipx, 'uv tool install \"langwich[heic]\"' with uv, or 'pip install pillow-heif' "
+    "in the virtual environment langwich runs in"
+)
+
 #: The raster formats langwich decodes (Pillow's names). Pillow never sees
 #: anything else from a worksheet: its EPS plugin, for one, runs Ghostscript
 #: on the bytes. (HEIF and AVIF only when a plugin registered them.)
@@ -353,7 +361,7 @@ def _unreadable(raw: bytes, what: str, name: str, exc: Exception) -> str:
     label = f" {name!r}" if name else ""
     if looks_like_heif(raw) and not HEIF_SUPPORT:
         return (f"{what}: the image{label} is a HEIC/HEIF photo, which cannot be read without "
-                "pillow-heif; export it as JPEG (or run 'pip install pillow-heif'). "
+                f"pillow-heif; export it as JPEG, or {HEIF_INSTALL_HINT}. "
                 "The picture is left out.")
     reason = str(exc)
     if "cannot identify image file" in reason:

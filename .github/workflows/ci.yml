@@ -2,6 +2,10 @@ name: CI
 
 on:
   push:
+    # every branch, but not a release tag: release.yml runs this suite for the tag itself
+    # (workflow_call below), and a second run beside it would gate nothing
+    branches: ["**"]
+    tags-ignore: ["v*"]
   pull_request:
   schedule:
     # weekly, so a new release of a dependency shows up here before a user meets it

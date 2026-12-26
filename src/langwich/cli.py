@@ -37,7 +37,7 @@ from langwich.model import (
     load_worksheet,
 )
 from langwich.profile import SAVED_KEYS, load_profile, save_profile
-from langwich.images import file_url_path
+from langwich.images import HEIF_INSTALL_HINT, file_url_path
 from langwich.series import (
     next_episode,
     next_episode_filename,
@@ -327,8 +327,8 @@ def _cmd_render(args: argparse.Namespace) -> int:
     try:
         from langwich.render import RenderOptions, render_worksheet
     except ImportError as exc:
-        _fail(f"the renderer could not be loaded ({exc}); reinstall langwich with "
-              "'pip install -e .'")
+        _fail(f"the renderer could not be loaded ({exc}); reinstall langwich the way you "
+              "installed it (for example 'pipx reinstall langwich')")
 
     profile = _profile()
     page = _page(args.page, profile.get("device"))
@@ -767,7 +767,7 @@ def _picture_bytes(raw: bytes, what: str) -> tuple[bytes, str]:
         if raw[4:8] == b"ftyp" and raw[8:12] in _HEIF_BRANDS:
             _fail(f"cannot read the picture {what}: it is a HEIC/HEIF photo, which langwich can "
                   "read only with the pillow-heif plugin. Export it as JPEG (or PNG) and try "
-                  "again, or run 'pip install pillow-heif'.")
+                  f"again, or {HEIF_INSTALL_HINT}.")
         _fail(f"cannot read the picture {what}: it is not an image format langwich can read. "
               "Use a JPEG, PNG, WebP or GIF file (or export the picture as JPEG).")
     except (OSError, ValueError, SyntaxError) as exc:  # Pillow's errors for damaged files

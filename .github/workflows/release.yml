@@ -154,8 +154,11 @@ jobs:
         with:
           name: dist
           path: dist
+      # Pinned to a commit: this is the one step that runs with the right to publish, and a
+      # branch or tag can be moved. To update, take the commit of a release tag of
+      # pypa/gh-action-pypi-publish and name the version in the comment.
       - name: Upload
-        uses: pypa/gh-action-pypi-publish@release/v1
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
 
   github-release:
     name: GitHub release
