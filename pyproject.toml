@@ -59,6 +59,7 @@ Homepage = "https://joernmht.github.io/langwich/"
 Documentation = "https://github.com/joernmht/langwich#readme"
 Source = "https://github.com/joernmht/langwich"
 Issues = "https://github.com/joernmht/langwich/issues"
+Changelog = "https://github.com/joernmht/langwich/blob/main/CHANGELOG.md"
 Schema = "https://joernmht.github.io/langwich/schema/langwich-3.json"
 
 [project.scripts]

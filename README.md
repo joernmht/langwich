@@ -53,23 +53,31 @@ own code sandbox. Everything below is for running langwich on your own computer.
 
 ## Quick start
 
-You need Python 3.11 or newer. langwich installs into a virtual environment (`.venv`), which
-keeps it apart from your system's Python — recent Ubuntu, Debian and Homebrew refuse a bare
-`pip install` outside one:
+You need Python 3.11 or newer and [pipx](https://pipx.pypa.io) or [uv](https://docs.astral.sh/uv/),
+which install a command-line program into an environment of its own:
 
 ```bash
-git clone https://github.com/joernmht/langwich.git
-cd langwich
-python3 -m venv .venv
-. .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -e .
-langwich render examples/lena_01_en_de.json
+pipx install langwich        # or: uv tool install langwich
+curl -LO https://raw.githubusercontent.com/joernmht/langwich/main/examples/lena_01_en_de.json
+langwich render lena_01_en_de.json
 ```
 
-This writes `data/lena_01_en_de.pdf`, and next to it the `.html` file it was made from. In a new
-terminal, activate the environment again (`. .venv/bin/activate`) or call `.venv/bin/langwich`
-directly. For a `langwich` command that works everywhere without activating anything, install it
-with `pipx install -e .` or `uv tool install -e .` instead.
+This writes `data/lena_01_en_de.pdf`, and next to it the `.html` file it was made from. To try
+langwich without installing it, `uvx langwich render lena_01_en_de.json` does the same.
+
+Neither pipx nor uv? A virtual environment works everywhere — recent Ubuntu, Debian and Homebrew
+refuse a bare `pip install` outside one:
+
+```bash
+python3 -m venv .venv
+. .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install langwich
+```
+
+The example worksheets, the `/langwich` command for Claude Code and the tests live in the
+repository, not in the package: clone it when you want them (see [Development](#development)).
+The commands in this README that name `examples/…` are run from a clone; everything else works
+from any folder.
 
 Worksheets that come with the repository include:
 
@@ -286,8 +294,10 @@ langwich prompt --image photos/market.jpg --topic "a market in Valencia" -o prom
   `--data-dir DIR` copies to `DIR/pictures/` instead, for JSON you keep in `DIR`.
 - **Formats:** JPEG, PNG, WebP and GIF are copied as they are; TIFF, BMP, HEIC and AVIF are
   converted to JPEG. Other formats are refused (Pillow's EPS reader, for one, runs Ghostscript).
-  iPhone HEIC photos need `pip install pillow-heif` (or `pip install -e ".[heic]"`) — or export
-  the photo as JPEG first. langwich says so when it cannot read a file.
+  iPhone HEIC photos need the `pillow-heif` package in langwich's own environment —
+  `pipx inject langwich pillow-heif`, `uv tool install "langwich[heic]"`, or
+  `pip install pillow-heif` inside the virtual environment langwich runs in — or export the
+  photo as JPEG first. langwich says so, with these commands, when it cannot read a file.
 - **A URL** is kept as it is: the brief names it, and langwich downloads it when you render.
 - **Missing pictures** are reported by `langwich validate` (`image-not-found`,
   `image-unreadable`): as errors when the picture carries numbered labels or a label or picture
@@ -724,10 +734,13 @@ langwich/
 ├── data/               your worksheets, pictures/ and PDFs (created on first use; not in git)
 ├── tests/              pytest suite; tests/test_docs.py keeps this README honest
 ├── scripts/            export_schema.py, export_rubric.py, update_page_stats.py, build_showcase.py,
-│                       build_europe_map.py and build_page_fonts.py (the website's map and fonts)
+│                       build_europe_map.py and build_page_fonts.py (the website's map and fonts),
+│                       build_skill.py, release_check.py and pypi_readme.py (releases)
 ├── docs/               the website (index.html), architecture.md, quality.md, assets/, examples/ (PDFs)
-├── .github/workflows/  ci.yml (lint, types, schema, tests), pages.yml (the website)
+├── .github/workflows/  ci.yml (lint, types, schema, tests), pages.yml (the website),
+│                       release.yml (PyPI and the GitHub release, on a tag)
 ├── .claude/commands/langwich.md    the /langwich command for Claude Code
+├── CHANGELOG.md        what changed, release by release
 └── LICENSE             Apache-2.0
 ```
 
@@ -739,6 +752,8 @@ interfaces, how the planner places tasks, and every validation rule.
 ## Development
 
 ```bash
+git clone https://github.com/joernmht/langwich.git
+cd langwich
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
 pytest
@@ -790,6 +805,17 @@ python3 scripts/build_showcase.py --check
   folder and compares page count and page text with the committed PDFs.
 - **Versions:** the version is `__version__` in `src/langwich/__init__.py`; `pyproject.toml`
   reads it from there.
+- **Releases:** set `__version__`, add a section `## <version>` to [`CHANGELOG.md`](CHANGELOG.md),
+  merge, then push the tag `v<version>` (`python3 scripts/release_check.py v<version>` says
+  beforehand whether the three agree).
+  [`.github/workflows/release.yml`](.github/workflows/release.yml) then runs the whole CI suite,
+  builds the sdist and the wheel, installs the wheel on its own on Linux and macOS and renders an
+  example with it, publishes to [PyPI](https://pypi.org/project/langwich/) and creates the GitHub
+  release with the packages and `langwich-skill.zip`. PyPI trusts that workflow by its file name
+  (trusted publishing), so no token is stored; renaming the file means changing the entry on
+  PyPI too. The README in the packages has its links rewritten to full URLs at the tag
+  (`scripts/pypi_readme.py`), because PyPI cannot follow links into the repository. Starting the
+  workflow by hand is a rehearsal that publishes nothing.
 - **CI:** [`.github/workflows/ci.yml`](.github/workflows/ci.yml) installs Pango and HarfBuzz
   (a package mirror that cannot be reached is a warning there, as long as Pango is on the runner;
   every other failure fails the step, and [`tests/test_ci.py`](tests/test_ci.py) runs that step

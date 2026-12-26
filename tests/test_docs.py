@@ -696,7 +696,7 @@ def test_stage_sequences_follow_the_lesson_order(name: str):
 # 9. Install instructions use a venv; Ollama recipes raise the context
 # ---------------------------------------------------------------------------
 
-_BARE_PIP = re.compile(r"(?:^|[\s;&|])pip3?\s+install\s+(?:-e|--editable)\b")
+_BARE_PIP = re.compile(r"(?:^|[\s;&|])pip3?\s+install\s+(?:(?:-e|--editable)\b|langwich\b)")
 
 
 @pytest.mark.parametrize("name", DOC_FILES)
@@ -710,7 +710,8 @@ def test_install_commands_use_a_virtual_environment(name: str):
     bare += [0 for code in doc.inline_code
              if re.search(r"(?:^|\s)pip3?\s+install\s+-e\s+\.(?:\s|$)", code)
              and "venv" not in code]
-    assert not bare, (f"{name}: 'pip install -e' without a virtual environment "
+    assert not bare, (f"{name}: 'pip install -e' or 'pip install langwich' outside a virtual "
+                      "environment "
                       f"(code blocks at lines {bare}; line 0 = inline code)")
 
 

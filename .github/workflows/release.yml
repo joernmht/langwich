@@ -1,0 +1,190 @@
+name: Release
+
+# Push a tag v<version> and langwich is published:
+#   1. the tag must match __version__ and CHANGELOG.md must have its section,
+#   2. the whole CI suite runs on the tagged commit,
+#   3. the sdist and the wheel are built, and the wheel is installed alone (no checkout)
+#      on Linux and macOS, where it must render a PDF,
+#   4. both go to PyPI, and a GitHub release gets them and langwich-skill.zip.
+# A version on PyPI can never be replaced, so everything that can fail comes before step 4.
+#
+# PyPI trusts this workflow by its file name (pypi.org → langwich → Publishing: owner joernmht,
+# repository langwich, workflow release.yml, no environment). Renaming this file or giving the
+# publish job an "environment:" breaks the upload until the entry on PyPI says the same.
+#
+# "Run workflow" (workflow_dispatch) is a rehearsal: it builds and tries the wheel, and
+# publishes nothing.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  check:
+    name: The tag fits the sources
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tag, version and changelog agree
+        if: github.ref_type == 'tag'
+        run: python3 scripts/release_check.py "$GITHUB_REF_NAME"
+      - name: The tagged commit is on main
+        if: github.ref_type == 'tag'
+        run: |
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD; then
+            echo "::error::$GITHUB_REF_NAME does not point to a commit on main."
+            exit 1
+          fi
+
+  ci:
+    name: CI
+    needs: check
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    name: Build the sdist, the wheel and the skill
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # Before the README is rewritten, so the zip is the one the website offers.
+      - name: Pack the Claude skill
+        run: python3 scripts/build_skill.py -o skill-dist/langwich-skill.zip
+      - name: Release notes
+        run: python3 scripts/release_check.py -o skill-dist/release-notes.md
+      # PyPI shows the README as the project page and cannot follow links into the repository.
+      - name: Point the README's links to this tag
+        run: python3 scripts/pypi_readme.py "$GITHUB_REF_NAME"
+      - name: Build
+        run: |
+          python -m pip install build twine
+          python -m build
+          twine check --strict dist/*
+      - name: Keep the packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+      - name: Keep the skill and the notes
+        uses: actions/upload-artifact@v4
+        with:
+          name: skill
+          path: skill-dist/
+          if-no-files-found: error
+
+  try:
+    # What a user gets from "pipx install langwich": the wheel alone in a fresh environment,
+    # with no checkout beside it. The example comes out of the sdist.
+    name: The wheel renders a PDF (${{ matrix.os }})
+    needs: build
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch the packages
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - name: Install Pango (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0
+      - name: Install Pango (macOS)
+        if: runner.os == 'macOS'
+        run: brew install pango
+      - name: Install the wheel and render an example
+        run: |
+          # macOS drops DYLD_* variables on the way into a step, so it is set here.
+          if [ "$RUNNER_OS" = macOS ]; then
+            export DYLD_FALLBACK_LIBRARY_PATH="$(brew --prefix)/lib"
+          fi
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install dist/*.whl
+          mkdir "$RUNNER_TEMP/sdist" "$RUNNER_TEMP/out"
+          tar -xzf dist/*.tar.gz -C "$RUNNER_TEMP/sdist" --strip-components=1
+          cd "$RUNNER_TEMP"
+          venv/bin/langwich --version
+          venv/bin/langwich validate sdist/examples/lena_01_en_de.json
+          venv/bin/langwich render sdist/examples/lena_01_en_de.json -o out/ --strict
+          test -s out/lena_01_en_de.pdf
+
+  publish:
+    name: Publish to PyPI
+    if: github.ref_type == 'tag'
+    needs: [ci, try]
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write   # PyPI trusted publishing: no token is stored anywhere
+    steps:
+      - name: Fetch the packages
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      # Pinned to a commit: this is the one step that runs with the right to publish, and a
+      # branch or tag can be moved. To update, take the commit of a release tag of
+      # pypa/gh-action-pypi-publish and name the version in the comment.
+      - name: Upload
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
+
+  github-release:
+    name: GitHub release
+    if: github.ref_type == 'tag'
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Fetch the packages
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - name: Fetch the skill and the notes
+        uses: actions/download-artifact@v4
+        with:
+          name: skill
+          path: skill-dist
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --title "langwich ${GITHUB_REF_NAME#v}" \
+            --notes-file skill-dist/release-notes.md \
+            dist/* skill-dist/langwich-skill.zip
