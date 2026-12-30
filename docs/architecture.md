@@ -100,7 +100,7 @@ The first answer goes into the answer key and the word bank. See
 |---|---|---|
 | `model.py` | the contract, lenient loading with friendly errors | `Worksheet`, `load_worksheet(path, notes=None)`, `parse_worksheet(text) -> (Worksheet, [LoadNote])`, `normalize_quirks(data)`, `worksheet_from_dict(d)`, `ContractError`, `json_schema()`, `STAGES`, `TASK_KINDS` |
 | `markup.py` | gap parsing | `split`, `gaps`, `fill`, `Gap` |
-| `locale.py` | page furniture strings (en, de, fr, es, it, pt) | `t(key, lang, overrides, **fmt)`, `endonym(code)`, `missing_keys` |
+| `locale.py` | page furniture strings (en, de, fr, es, it, pt, tr) | `t(key, lang, overrides, **fmt)`, `endonym(code)`, `missing_keys` |
 | `plan.py` | lesson arc, glosses, sidebars, word boxes, seeded shuffles | `plan(ws, seed=None) -> Plan`, `PlannedTask`, `SceneBlock`, `strip_article`, `term_pattern` |
 | `validate.py` | semantic checks beyond the schema | `validate(ws, base_dir) -> Report`, `check_file(path) -> Report`, `Issue`, `Report`, `CHECKS` (every check code), `ENVIRONMENT_CODES` |
 | `quality.py` | the design rubric: deterministic rules beyond "does it work" | `assess(ws) -> QualityReport`, `measure(ws)`, `Finding`, `RULES` (every rule), `KIND_DESIGN` (one entry per task kind) |
