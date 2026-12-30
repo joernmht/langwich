@@ -101,7 +101,7 @@ a label box shows the terms without articles (the answer key keeps them).
 | `markup.py` | `{{answer\|alternative::hint}}` gap markup |
 | `answers.py` | renderer-neutral answer key |
 | `images.py` | load, convert (greyscale), sanitise and embed pictures; never crash |
-| `locale.py` | page labels in en, de, fr, es, it, pt; others via the worksheet's `ui` |
+| `locale.py` | page labels in en, de, fr, es, it, pt, tr; others via the worksheet's `ui` |
 | `prompt.py` | authoring brief (`build_prompt`) and repair prompt (`repair_prompt`) for any LLM |
 | `series.py` | context for the next episode (`continuation`), file names |
 | `profile.py` | `.langwich/profile.json` (source_lang, target_lang, level, color, device; `frame` only by hand) |

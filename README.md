@@ -597,8 +597,8 @@ The design is monochrome and made for e-paper first: two bundled open-licence ty
 (**Literata** for the target language, **Atkinson Hyperlegible Next** for instructions), solid
 writing lines 9 mm apart, blanks sized to the longest answer, a running header with the title and
 the language pair. Page labels ("Before you read", "Solutions" …) are in the learner's language:
-built in for English, German, French, Spanish, Italian and Portuguese. For any other learner
-language, the brief asks the AI to add the translated labels as `ui`.
+built in for English, German, French, Spanish, Italian, Portuguese and Turkish. For any other
+learner language, the brief asks the AI to add the translated labels as `ui`.
 
 ---
 
@@ -717,7 +717,7 @@ langwich/
 │   ├── plan.py         the lesson arc, glosses, sidebars, seeded shuffles
 │   ├── answers.py      the answer key, independent of the renderer
 │   ├── images.py       load, convert and embed pictures
-│   ├── locale.py       page labels in en, de, fr, es, it, pt
+│   ├── locale.py       page labels in en, de, fr, es, it, pt, tr
 │   ├── prompt.py       authoring and repair prompts for any AI
 │   ├── series.py       what the next episode builds on
 │   ├── profile.py      .langwich/profile.json
